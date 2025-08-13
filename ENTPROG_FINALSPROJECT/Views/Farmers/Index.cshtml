@@ -1,0 +1,469 @@
+﻿@model IEnumerable<AniLink.Models.FarmersTB>
+
+@{
+    ViewData["Title"] = "Farmers Management";
+}
+
+<div class="container mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">👨‍🌾 Farmers Management</h2>
+            <p class="text-muted">Complete overview of all registered farmers and their details</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#registerFarmerModal">
+                <i class="bi bi-person-plus me-2"></i>Register New Farmer
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Farmers</h6>
+                            <h3 class="mb-0">@Model.Count()</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Active Products</h6>
+                            <h3 class="mb-0">@Model.Sum(f => f.Products?.Count ?? 0)</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-box display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Orders</h6>
+                            <h3 class="mb-0">@Model.Sum(f => f.Orders?.Count ?? 0)</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-list-check display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">New This Month</h6>
+                            <h3 class="mb-0">@Model.Count(f => f.DateCreated.Month == DateTime.Now.Month)</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-calendar-plus display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" id="searchInput" placeholder="Search farmers...">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="locationFilter">
+                        <option value="">All Locations</option>
+                        @foreach (var location in Model.Select(f => f.Location).Distinct().OrderBy(l => l))
+                        {
+                            <option value="@location">@location</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="statusFilter">
+                        <option value="">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                        <i class="bi bi-arrow-clockwise"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Farmers Table -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">📋 Farmers Directory</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="farmersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>👤 Name</th>
+                            <th>📞 Contact</th>
+                            <th>📍 Location</th>
+                            <th>📦 Products</th>
+                            <th>📋 Orders</th>
+                            <th>📅 Joined</th>
+                            <th>⚙️ Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var farmer in Model)
+                        {
+                            <tr data-farmer-id="@farmer.FarmerID">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px;">
+                                            @farmer.Name.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <strong>@farmer.Name</strong>
+                                    </div>
+                                </td>
+                                <td>@farmer.Contact</td>
+                                <td>
+                                    <span class="badge bg-light text-dark">@farmer.Location</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">@(farmer.Products?.Count ?? 0) products</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">@(farmer.Orders?.Count ?? 0) orders</span>
+                                </td>
+                                <td>@farmer.DateCreated.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button onclick="viewFarmerDetails(@farmer.FarmerID)" class="btn btn-outline-info btn-sm" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button onclick="editFarmer(@farmer.FarmerID, '@farmer.Name', '@farmer.Contact', '@farmer.Location')" class="btn btn-outline-warning btn-sm" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button onclick="deleteFarmer(@farmer.FarmerID, '@farmer.Name')" class="btn btn-outline-danger btn-sm" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- No Data Message -->
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <div class="display-1 text-muted">👨‍🌾</div>
+            <h3 class="text-muted">No Farmers Found</h3>
+            <p class="text-muted">Start by registering your first farmer.</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#registerFarmerModal">Register First Farmer</button>
+        </div>
+    }
+</div>
+
+<!-- Register Farmer Modal -->
+<div class="modal fade" id="registerFarmerModal" tabindex="-1" aria-labelledby="registerFarmerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="registerFarmerModalLabel">👨‍🌾 Register New Farmer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="registerFarmerForm" asp-action="Register" method="post">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="Name" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="Name" name="Name" required maxlength="255">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Contact" class="form-label">Contact *</label>
+                            <input type="text" class="form-control" id="Contact" name="Contact" required maxlength="50">
+                        </div>
+                        <div class="col-12">
+                            <label for="Location" class="form-label">Location *</label>
+                            <input type="text" class="form-control" id="Location" name="Location" required maxlength="255">
+                        </div>
+                        <div class="col-12">
+                            <label for="ApplicationUserId" class="form-label">User Account</label>
+                            <select class="form-select" id="ApplicationUserId" name="ApplicationUserId">
+                                <option value="">Select User Account (Optional)</option>
+                                <!-- This would be populated by the controller -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Register Farmer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Farmer Modal -->
+<div class="modal fade" id="editFarmerModal" tabindex="-1" aria-labelledby="editFarmerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editFarmerModalLabel">✏️ Edit Farmer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editFarmerForm" asp-action="Edit" method="post">
+                <input type="hidden" id="editFarmerID" name="FarmerID">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="editName" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="editName" name="Name" required maxlength="255">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editContact" class="form-label">Contact *</label>
+                            <input type="text" class="form-control" id="editContact" name="Contact" required maxlength="50">
+                        </div>
+                        <div class="col-12">
+                            <label for="editLocation" class="form-label">Location *</label>
+                            <input type="text" class="form-control" id="editLocation" name="Location" required maxlength="255">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Update Farmer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteFarmerModal" tabindex="-1" aria-labelledby="deleteFarmerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteFarmerModalLabel">🗑️ Delete Farmer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteFarmerName"></strong>?</p>
+                <p class="text-danger">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteFarmerForm" asp-action="Delete" method="post" style="display: inline;">
+                    <input type="hidden" id="deleteFarmerID" name="id">
+                    <button type="submit" class="btn btn-danger">Delete Farmer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Farmer Details Modal -->
+<div class="modal fade" id="farmerDetailsModal" tabindex="-1" aria-labelledby="farmerDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="farmerDetailsModalLabel">👨‍🌾 Farmer Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Name:</label>
+                        <p id="detailName" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Contact:</label>
+                        <p id="detailContact" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Location:</label>
+                        <p id="detailLocation" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Date Created:</label>
+                        <p id="detailDateCreated" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Total Products:</label>
+                        <p id="detailProducts" class="form-control-plaintext"></p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-12">
+                        <h6>📦 Recent Products</h6>
+                        <div id="detailProductsList" class="list-group">
+                            <!-- Products will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-warning" onclick="editFarmerFromDetails()">Edit Farmer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for Search, Filter, and Modals -->
+@section Scripts {
+    <script>
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            filterFarmers();
+        });
+
+        // Location filter
+        document.getElementById('locationFilter').addEventListener('change', function() {
+            filterFarmers();
+        });
+
+        // Status filter
+        document.getElementById('statusFilter').addEventListener('change', function() {
+            filterFarmers();
+        });
+
+        function filterFarmers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const locationFilter = document.getElementById('locationFilter').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value.toLowerCase();
+            
+            const rows = document.querySelectorAll('#farmersTable tbody tr');
+            
+            rows.forEach(row => {
+                const name = row.cells[0].textContent.toLowerCase();
+                const location = row.cells[2].textContent.toLowerCase();
+                const products = parseInt(row.cells[3].textContent);
+                const orders = parseInt(row.cells[4].textContent);
+                
+                let showRow = true;
+                
+                // Search filter
+                if (searchTerm && !name.includes(searchTerm)) {
+                    showRow = false;
+                }
+                
+                // Location filter
+                if (locationFilter && location !== locationFilter) {
+                    showRow = false;
+                }
+                
+                // Status filter
+                if (statusFilter === 'active' && products === 0) {
+                    showRow = false;
+                } else if (statusFilter === 'inactive' && products > 0) {
+                    showRow = false;
+                }
+                
+                row.style.display = showRow ? '' : 'none';
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('locationFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            filterFarmers();
+        }
+
+        // Edit farmer function
+        function editFarmer(farmerId, name, contact, location) {
+            document.getElementById('editFarmerID').value = farmerId;
+            document.getElementById('editName').value = name;
+            document.getElementById('editContact').value = contact;
+            document.getElementById('editLocation').value = location;
+            
+            const editModal = new bootstrap.Modal(document.getElementById('editFarmerModal'));
+            editModal.show();
+        }
+
+        // Delete farmer function
+        function deleteFarmer(farmerId, farmerName) {
+            document.getElementById('deleteFarmerID').value = farmerId;
+            document.getElementById('deleteFarmerName').textContent = farmerName;
+            
+            const deleteModal = new bootstrap.Modal(document.getElementById('deleteFarmerModal'));
+            deleteModal.show();
+        }
+
+        // View farmer details function
+        function viewFarmerDetails(farmerId) {
+            // Find the farmer data from the table
+            const row = document.querySelector(`tr[data-farmer-id="${farmerId}"]`);
+            if (row) {
+                const name = row.querySelector('td:nth-child(1) strong').textContent;
+                const contact = row.querySelector('td:nth-child(2)').textContent;
+                const location = row.querySelector('td:nth-child(3) .badge').textContent;
+                const products = row.querySelector('td:nth-child(4) .badge').textContent;
+                const orders = row.querySelector('td:nth-child(5) .badge').textContent;
+                const dateCreated = row.querySelector('td:nth-child(6)').textContent;
+                
+                // Populate the details modal
+                document.getElementById('detailName').textContent = name;
+                document.getElementById('detailContact').textContent = contact;
+                document.getElementById('detailLocation').textContent = location;
+                document.getElementById('detailProducts').textContent = products;
+                document.getElementById('detailDateCreated').textContent = dateCreated;
+                
+                // Show the modal
+                const detailsModal = new bootstrap.Modal(document.getElementById('farmerDetailsModal'));
+                detailsModal.show();
+            }
+        }
+
+        // Edit farmer from details modal
+        function editFarmerFromDetails() {
+            const name = document.getElementById('detailName').textContent;
+            const contact = document.getElementById('detailContact').textContent;
+            const location = document.getElementById('detailLocation').textContent;
+            
+            // Close details modal
+            const detailsModal = bootstrap.Modal.getInstance(document.getElementById('farmerDetailsModal'));
+            detailsModal.hide();
+            
+            // Find farmer ID from the table
+            const rows = document.querySelectorAll('#farmersTable tbody tr');
+            for (let row of rows) {
+                if (row.querySelector('td:nth-child(1) strong').textContent === name) {
+                    const farmerId = row.getAttribute('data-farmer-id');
+                    editFarmer(farmerId, name, contact, location);
+                    break;
+                }
+            }
+        }
+    </script>
+}

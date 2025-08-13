@@ -1,0 +1,95 @@
+﻿@using AniLink.Models.ViewModels
+@model IEnumerable<CourierPerformanceReport>
+
+@{
+    ViewData["Title"] = "Courier Performance";
+}
+
+<div class="container mt-4">
+
+    
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reports" asp-action="FarmerSales">Farmer Sales</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active" asp-controller="Reports" asp-action="TopCouriers">Courier Performance</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reports" asp-action="TopProducts">Top Products</a>
+        </li>
+    </ul>
+
+    
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex">
+            <input type="text" class="form-control me-2" placeholder="Search...">
+            <button class="btn btn-outline-secondary">Filter</button>
+        </div>
+    </div>
+
+    
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Courier</th>
+                    <th class="text-center">Deliveries</th>
+                    <th class="text-center">Avg. Hours</th>
+                    <th class="text-center">Fastest</th>
+                    <th class="text-center">Slowest</th>
+                    <th class="text-center">Performance</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    string performanceClass;
+                    if (item.AverageDeliveryHours < 24)
+                    {
+                        performanceClass = "success";
+                    }
+                    else if (item.AverageDeliveryHours < 48)
+                    {
+                        performanceClass = "warning";
+                    }
+                    else
+                    {
+                        performanceClass = "danger";
+                    }
+
+                    <tr>
+                        <td>@item.CourierName</td>
+                        <td class="text-center">@item.DeliveryCount</td>
+                        <td class="text-center @(performanceClass == "success" ? "text-success" : performanceClass == "danger" ? "text-danger" : "text-warning")">
+                            @item.AverageDeliveryHours.ToString("N1")
+                        </td>
+                        <td class="text-center text-success">@item.FastestDelivery.ToString("N1")</td>
+                        <td class="text-center text-danger">@item.SlowestDelivery.ToString("N1")</td>
+                        <td class="text-center">
+                            <span class="badge bg-@performanceClass">
+                                @(performanceClass == "success" ? "Fast" : performanceClass == "danger" ? "Slow" : "Moderate")
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    
+    <div class="mt-4 alert alert-info">
+        <h5><i class="fas fa-info-circle"></i> Performance Guidelines</h5>
+        <ul class="mb-0">
+            <li><span class="badge bg-success">Fast</span> - Average under 24 hours</li>
+            <li><span class="badge bg-warning">Moderate</span> - Average 24-48 hours</li>
+            <li><span class="badge bg-danger">Slow</span> - Average over 48 hours</li>
+        </ul>
+    </div>
+
+    
+    <div class="mt-3">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-dark">Back To Home Page</a>
+    </div>
+
+</div>

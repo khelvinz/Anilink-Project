@@ -1,0 +1,441 @@
+﻿@model IEnumerable<AniLink.Models.BuyersTB>
+
+@{
+    ViewData["Title"] = "Buyers Management";
+}
+
+<div class="container mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">🛒 Buyers Management</h2>
+            <p class="text-muted">Complete overview of all registered buyers and their details</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#registerBuyerModal">
+                <i class="bi bi-person-plus me-2"></i>Register New Buyer
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Buyers</h6>
+                            <h3 class="mb-0">@Model.Count()</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Active Orders</h6>
+                            <h3 class="mb-0">@Model.Sum(b => b.Orders?.Count ?? 0)</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-cart-check display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">New This Month</h6>
+                            <h3 class="mb-0">@Model.Count(b => b.DateCreated.Month == DateTime.Now.Month)</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-calendar-plus display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Spent</h6>
+                            <h3 class="mb-0">$0</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-currency-dollar display-6"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <input type="text" class="form-control" id="searchInput" placeholder="Search buyers...">
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" id="statusFilter">
+                        <option value="">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                        <i class="bi bi-arrow-clockwise"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buyers Table -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">📋 Buyers Directory</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="buyersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>👤 Name</th>
+                            <th>📞 Contact</th>
+                            <th>📍 Address</th>
+                            <th>📋 Orders</th>
+                            <th>📅 Joined</th>
+                            <th>⚙️ Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var buyer in Model)
+                        {
+                            <tr data-buyer-id="@buyer.BuyerID">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px;">
+                                            @buyer.Name.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <strong>@buyer.Name</strong>
+                                    </div>
+                                </td>
+                                <td>@buyer.Contact</td>
+                                <td>
+                                    <span class="badge bg-light text-dark">@buyer.Address</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">@(buyer.Orders?.Count ?? 0) orders</span>
+                                </td>
+                                <td>@buyer.DateCreated.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button onclick="viewBuyerDetails(@buyer.BuyerID)" class="btn btn-outline-info btn-sm" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button onclick="editBuyer(@buyer.BuyerID, '@buyer.Name', '@buyer.Contact', '@buyer.Address')" class="btn btn-outline-warning btn-sm" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button onclick="deleteBuyer(@buyer.BuyerID, '@buyer.Name')" class="btn btn-outline-danger btn-sm" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- No Data Message -->
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <div class="display-1 text-muted">🛒</div>
+            <h3 class="text-muted">No Buyers Found</h3>
+            <p class="text-muted">Start by registering your first buyer.</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#registerBuyerModal">Register First Buyer</button>
+        </div>
+    }
+</div>
+
+<!-- Register Buyer Modal -->
+<div class="modal fade" id="registerBuyerModal" tabindex="-1" aria-labelledby="registerBuyerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="registerBuyerModalLabel">🛒 Register New Buyer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="registerBuyerForm" asp-action="Register" method="post">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="Name" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="Name" name="Name" required maxlength="255">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Contact" class="form-label">Contact *</label>
+                            <input type="text" class="form-control" id="Contact" name="Contact" required maxlength="50">
+                        </div>
+                        <div class="col-12">
+                            <label for="Address" class="form-label">Address *</label>
+                            <input type="text" class="form-control" id="Address" name="Address" required maxlength="255">
+                        </div>
+                        <div class="col-12">
+                            <label for="ApplicationUserId" class="form-label">User Account</label>
+                            <select class="form-select" id="ApplicationUserId" name="ApplicationUserId">
+                                <option value="">Select User Account (Optional)</option>
+                                <!-- This would be populated by the controller -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Register Buyer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Buyer Modal -->
+<div class="modal fade" id="editBuyerModal" tabindex="-1" aria-labelledby="editBuyerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editBuyerModalLabel">✏️ Edit Buyer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editBuyerForm" asp-action="Edit" method="post">
+                <input type="hidden" id="editBuyerID" name="BuyerID">
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="editName" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="editName" name="Name" required maxlength="255">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editContact" class="form-label">Contact *</label>
+                            <input type="text" class="form-control" id="editContact" name="Contact" required maxlength="50">
+                        </div>
+                        <div class="col-12">
+                            <label for="editAddress" class="form-label">Address *</label>
+                            <input type="text" class="form-control" id="editAddress" name="Address" required maxlength="255">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Update Buyer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteBuyerModal" tabindex="-1" aria-labelledby="deleteBuyerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteBuyerModalLabel">🗑️ Delete Buyer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteBuyerName"></strong>?</p>
+                <p class="text-danger">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteBuyerForm" asp-action="Delete" method="post" style="display: inline;">
+                    <input type="hidden" id="deleteBuyerID" name="id">
+                    <button type="submit" class="btn btn-danger">Delete Buyer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Buyer Details Modal -->
+<div class="modal fade" id="buyerDetailsModal" tabindex="-1" aria-labelledby="buyerDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="buyerDetailsModalLabel">🛒 Buyer Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Name:</label>
+                        <p id="detailName" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Contact:</label>
+                        <p id="detailContact" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Address:</label>
+                        <p id="detailAddress" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Date Created:</label>
+                        <p id="detailDateCreated" class="form-control-plaintext"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Total Orders:</label>
+                        <p id="detailOrders" class="form-control-plaintext"></p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-12">
+                        <h6>📋 Recent Orders</h6>
+                        <div id="detailOrdersList" class="list-group">
+                            <!-- Orders will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-warning" onclick="editBuyerFromDetails()">Edit Buyer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for Search, Filter, and Modals -->
+@section Scripts {
+    <script>
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            filterBuyers();
+        });
+
+        // Status filter
+        document.getElementById('statusFilter').addEventListener('change', function() {
+            filterBuyers();
+        });
+
+        function filterBuyers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value.toLowerCase();
+            
+            const rows = document.querySelectorAll('#buyersTable tbody tr');
+            
+            rows.forEach(row => {
+                const name = row.cells[0].textContent.toLowerCase();
+                const orders = parseInt(row.cells[3].textContent);
+                
+                let showRow = true;
+                
+                // Search filter
+                if (searchTerm && !name.includes(searchTerm)) {
+                    showRow = false;
+                }
+                
+                // Status filter
+                if (statusFilter === 'active' && orders === 0) {
+                    showRow = false;
+                } else if (statusFilter === 'inactive' && orders > 0) {
+                    showRow = false;
+                }
+                
+                row.style.display = showRow ? '' : 'none';
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            filterBuyers();
+        }
+
+        // Edit buyer function
+        function editBuyer(buyerId, name, contact, address) {
+            document.getElementById('editBuyerID').value = buyerId;
+            document.getElementById('editName').value = name;
+            document.getElementById('editContact').value = contact;
+            document.getElementById('editAddress').value = address;
+            
+            const editModal = new bootstrap.Modal(document.getElementById('editBuyerModal'));
+            editModal.show();
+        }
+
+        // Delete buyer function
+        function deleteBuyer(buyerId, buyerName) {
+            document.getElementById('deleteBuyerID').value = buyerId;
+            document.getElementById('deleteBuyerName').textContent = buyerName;
+            
+            const deleteModal = new bootstrap.Modal(document.getElementById('deleteBuyerModal'));
+            deleteModal.show();
+        }
+
+        // View buyer details function
+        function viewBuyerDetails(buyerId) {
+            // Find the buyer data from the table
+            const row = document.querySelector(`tr[data-buyer-id="${buyerId}"]`);
+            if (row) {
+                const name = row.querySelector('td:nth-child(1) strong').textContent;
+                const contact = row.querySelector('td:nth-child(2)').textContent;
+                const address = row.querySelector('td:nth-child(3) .badge').textContent;
+                const orders = row.querySelector('td:nth-child(4) .badge').textContent;
+                const dateCreated = row.querySelector('td:nth-child(5)').textContent;
+                
+                // Populate the details modal
+                document.getElementById('detailName').textContent = name;
+                document.getElementById('detailContact').textContent = contact;
+                document.getElementById('detailAddress').textContent = address;
+                document.getElementById('detailOrders').textContent = orders;
+                document.getElementById('detailDateCreated').textContent = dateCreated;
+                
+                // Show the modal
+                const detailsModal = new bootstrap.Modal(document.getElementById('buyerDetailsModal'));
+                detailsModal.show();
+            }
+        }
+
+        // Edit buyer from details modal
+        function editBuyerFromDetails() {
+            const name = document.getElementById('detailName').textContent;
+            const contact = document.getElementById('detailContact').textContent;
+            const address = document.getElementById('detailAddress').textContent;
+            
+            // Close details modal
+            const detailsModal = bootstrap.Modal.getInstance(document.getElementById('buyerDetailsModal'));
+            detailsModal.hide();
+            
+            // Find buyer ID from the table
+            const rows = document.querySelectorAll('#buyersTable tbody tr');
+            for (let row of rows) {
+                if (row.querySelector('td:nth-child(1) strong').textContent === name) {
+                    const buyerId = row.getAttribute('data-buyer-id');
+                    editBuyer(buyerId, name, contact, address);
+                    break;
+                }
+            }
+        }
+    </script>
+}
